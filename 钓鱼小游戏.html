@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#041b28">
+<title>悠闲钓鱼｜小游戏</title>
+<style>
+  /* SECTION: base */
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body{ height: 100%; }
+  body{
+    margin: 0;
+    background: radial-gradient(circle at 50% 0%, #104a63, #04141f 72%);
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+    color: #eaf7ff;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  [hidden]{ display: none !important; }
+  .game{
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: #062333;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  @media (min-width: 560px){
+    .game{ box-shadow: 0 0 70px rgba(0, 0, 0, .55); }
+  }
+
+  /* SECTION: hud */
+  .hud{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+  }
+  .stats{
+    display: flex;
+    gap: 6px;
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  .stat{
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 4px 5px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .stat-label{
+    font-size: 11px;
+    color: #9dc1d3;
+    line-height: 1.3;
+  }
+  .stat strong{
+    font-size: 18px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stat strong[data-low="1"]{ color: #ff7b7b; }
+  .hud-actions{
+    display: flex;
+    gap: 6px;
+    flex: none;
+  }
+  .icon-btn{
+    min-width: 48px;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .1);
+    color: #eaf7ff;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .icon-btn:active{ background: rgba(255, 255, 255, .2); }
+
+  /* SECTION: stage */
+  .stage{
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 10px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #0b4a6a;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+  }
+  #scene{
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  .tension{
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(4, 28, 42, .58);
+    border: 1px solid rgba(255, 255, 255, .16);
+    pointer-events: none;
+    font-size: 12px;
+    color: #dff2fb;
+  }
+  .t-label{ white-space: nowrap; }
+  .t-track{
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(67, 209, 127, .35), rgba(255, 210, 63, .35), rgba(255, 83, 83, .42));
+  }
+  .t-fill{
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: #43d17f;
+  }
+  .t-fill[data-level="mid"]{ background: #ffd23f; }
+  .t-fill[data-level="high"]{ background: #ff5353; box-shadow: 0 0 10px rgba(255, 83, 83, .9); }
+  .toast{
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, -50%) scale(.9);
+    z-index: 5;
+    max-width: 88%;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: rgba(4, 26, 40, .8);
+    border: 1px solid rgba(255, 255, 255, .2);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.45;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{ opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .toast.good{ border-color: rgba(93, 224, 150, .6); color: #d9ffe9; }
+  .toast.bad{ border-color: rgba(255, 120, 120, .6); color: #ffe0e0; }
+  .toast.warn{ border-color: rgba(255, 205, 100, .6); color: #fff0c8; }
+
+  /* SECTION: controls */
+  .controls{
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+  .power-row{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #a9c8d8;
+  }
+  .power-row .label{ white-space: nowrap; }
+  .power-track{
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    overflow: hidden;
+  }
+  .power-track::after{
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 30%;
+    z-index: 2;
+    background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .24) 0 4px, transparent 4px 8px);
+    pointer-events: none;
+  }
+  .power-fill{
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    z-index: 1;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffd166, #ff8a1f);
+  }
+  .power-val{
+    width: 44px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #dff2fb;
+  }
+  .action-btn{
+    width: 100%;
+    height: 64px;
+    border: none;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #3a1c00;
+    background: linear-gradient(180deg, #ffd166, #ff9f1c);
+    box-shadow: 0 4px 0 #c96f00, 0 8px 18px rgba(0, 0, 0, .35);
+    cursor: pointer;
+    touch-action: none;
+    transition: transform .06s ease;
+  }
+  .action-btn:active{ transform: translateY(2px); }
+  .action-btn.is-dim{
+    background: linear-gradient(180deg, #5f7887, #3f5361);
+    color: #d5e6ee;
+    box-shadow: 0 4px 0 #26343d, 0 8px 18px rgba(0, 0, 0, .3);
+  }
+  .action-btn.is-bite{
+    background: linear-gradient(180deg, #ff9a9a, #ff3b3b);
+    color: #fff;
+    box-shadow: 0 4px 0 #a41f1f, 0 0 26px rgba(255, 80, 80, .6);
+    animation: bitePulse .28s ease-in-out infinite alternate;
+  }
+  @keyframes bitePulse{
+    from{ transform: scale(1); }
+    to{ transform: scale(1.035); }
+  }
+  .hint{
+    margin: 0;
+    min-height: 1.3em;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: #a9c8d8;
+  }
+
+  /* SECTION: overlays */
+  .overlay{
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(3, 20, 30, .74);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .card{
+    width: 100%;
+    max-width: 400px;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 22px 20px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #103d56, #0a2838);
+    border: 1px solid rgba(120, 210, 255, .25);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5);
+    text-align: center;
+  }
+  .card h1{
+    margin: 0 0 8px;
+    font-size: 26px;
+    letter-spacing: 1px;
+  }
+  .sub{
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #a9c8d8;
+  }
+  .logo{
+    font-size: 42px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .rules{
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+  }
+  .rules li{
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .06);
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #c9e2ef;
+  }
+  .rules b{
+    display: block;
+    margin-bottom: 2px;
+    font-size: 14.5px;
+    color: #fff;
+  }
+  .best-line{
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: #ffd166;
+  }
+  .btn{
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 10px;
+    padding: 0 14px;
+    border-radius: 16px;
+    border: none;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn.primary{
+    background: linear-gradient(180deg, #ffd166, #ff9f1c);
+    color: #3a1c00;
+    box-shadow: 0 4px 0 #c96f00;
+  }
+  .btn.primary:active{ transform: translateY(2px); box-shadow: 0 2px 0 #c96f00; }
+  .btn.ghost{
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .2);
+    color: #cfe9f7;
+  }
+  .tiny{
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: #7fa2b5;
+  }
+  .score-big{
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #ffd166;
+    font-variant-numeric: tabular-nums;
+  }
+  .new-badge{
+    display: inline-block;
+    margin: 6px 0 4px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #ffd166;
+    color: #5a3200;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .catch-list{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 10px 0 4px;
+  }
+  .chip{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    font-size: 13px;
+    color: #e3f3fc;
+  }
+  .dot{
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .empty-note{
+    font-size: 13px;
+    color: #8fb0c2;
+  }
+
+  /* SECTION: book */
+  .book-card{
+    max-height: 90%;
+    overflow-y: auto;
+    text-align: left;
+  }
+  .book-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .book-head h1{
+    margin: 0;
+    font-size: 22px;
+  }
+  .close-btn{
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    background: rgba(255, 255, 255, .08);
+    color: #dff2fb;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .book-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .fish-card{
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .12);
+  }
+  .fish-card.locked{ opacity: .55; }
+  .fish-card-head{
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fish-card-head strong{
+    font-size: 15px;
+    color: #fff;
+  }
+  .tag{
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .fish-card-info{
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #a9c8d8;
+  }
+</style>
+</head>
+<body>
+<div class="game" id="game">
+
+  <!-- SECTION: hud -->
+  <header class="hud">
+    <div class="stats">
+      <div class="stat"><span class="stat-label">得分</span><strong id="scoreVal">0</strong></div>
+      <div class="stat"><span class="stat-label">时间</span><strong id="timeVal">60</strong></div>
+      <div class="stat"><span class="stat-label">连击</span><strong id="comboVal">×1.0</strong></div>
+    </div>
+    <div class="hud-actions">
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true">音效 开</button>
+      <button class="icon-btn" id="bookBtn" type="button">图鉴</button>
+    </div>
+  </header>
+
+  <!-- SECTION: stage -->
+  <div class="stage" id="stage">
+    <canvas id="scene"></canvas>
+    <div class="tension" id="tensionBox" hidden>
+      <span class="t-label">鱼线张力</span>
+      <div class="t-track"><div class="t-fill" id="tensionFill" data-level="low"></div></div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- SECTION: controls -->
+  <div class="controls">
+    <div class="power-row">
+      <span class="label">抛竿力度</span>
+      <div class="power-track"><div class="power-fill" id="powerFill"></div></div>
+      <span class="power-val" id="powerVal">0%</span>
+    </div>
+    <button class="action-btn" id="actionBtn" type="button">按住蓄力抛竿</button>
+    <p class="hint" id="hintText">按住按钮蓄力，松开即可抛竿</p>
+  </div>
+
+  <!-- SECTION: overlays -->
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <div class="logo">🎣</div>
+      <h1>悠闲钓鱼</h1>
+      <p class="sub">60 秒内抛竿、提竿、收线，钓起尽可能多的大鱼</p>
+      <ul class="rules">
+        <li><b>蓄力抛竿</b>按住按钮蓄力，松手抛出浮漂</li>
+        <li><b>看漂提竿</b>浮漂下沉、冒出感叹号时马上提竿</li>
+        <li><b>控力收线</b>按住收线，张力过高就松手，断线鱼就跑</li>
+      </ul>
+      <div class="best-line" id="startBest">最佳纪录：0 分</div>
+      <button class="btn primary" id="startBtn" type="button">开始钓鱼</button>
+      <button class="btn ghost" id="startBookBtn" type="button">查看鱼获图鉴</button>
+      <p class="tiny">支持手机触控与电脑键盘（空格键）</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="resultOverlay" hidden>
+    <div class="card">
+      <h1>时间到！</h1>
+      <div class="score-big" id="resultScore">0</div>
+      <div class="new-badge" id="resultNew" hidden>新纪录</div>
+      <p class="sub" id="resultStats"></p>
+      <div class="catch-list" id="resultList"></div>
+      <button class="btn primary" id="againBtn" type="button">再来一局</button>
+      <button class="btn ghost" id="resultBookBtn" type="button">查看鱼获图鉴</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="bookOverlay" hidden>
+    <div class="card book-card">
+      <div class="book-head">
+        <h1>鱼获图鉴</h1>
+        <button class="close-btn" id="bookClose" type="button" aria-label="关闭图鉴">关闭</button>
+      </div>
+      <p class="sub" id="bookSummary"></p>
+      <div class="book-grid" id="bookGrid"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* SECTION: data */
+  var RARITY = {
+    common:    { label: '普通', color: '#93b9cc' },
+    uncommon:  { label: '少见', color: '#4fd18b' },
+    rare:      { label: '稀有', color: '#4da9ff' },
+    epic:      { label: '史诗', color: '#c084ff' },
+    legendary: { label: '传说', color: '#ffb52e' },
+    junk:      { label: '杂物', color: '#93a3a3' }
+  };
+
+  var FISH = [
+    { id:'jiyu',    name:'小鲫鱼',   rarity:'common',    base:6,   minCm:10, maxCm:26,  fight:16, chance:34, body:'#b7e3ff', accent:'#5d9fd6' },
+    { id:'liyu',    name:'鲤鱼',     rarity:'common',    base:12,  minCm:28, maxCm:62,  fight:22, chance:26, body:'#ffb36b', accent:'#d9772a' },
+    { id:'caoyu',   name:'草鱼',     rarity:'common',    base:16,  minCm:35, maxCm:85,  fight:26, chance:18, body:'#c3e59a', accent:'#6e9e46' },
+    { id:'luyu',    name:'鲈鱼',     rarity:'uncommon',  base:26,  minCm:22, maxCm:52,  fight:29, chance:10, body:'#cfe0d2', accent:'#6b8f86' },
+    { id:'guiyu',   name:'鳜鱼',     rarity:'uncommon',  base:34,  minCm:22, maxCm:48,  fight:33, chance:8,  body:'#f2d38a', accent:'#b98a3c' },
+    { id:'nianyu',  name:'鲶鱼',     rarity:'uncommon',  base:30,  minCm:40, maxCm:95,  fight:35, chance:7,  body:'#9b8d76', accent:'#5a4c3b' },
+    { id:'jinli',   name:'锦鲤',     rarity:'rare',      base:60,  minCm:35, maxCm:72,  fight:37, chance:5,  body:'#ff8a5c', accent:'#ffd6c2' },
+    { id:'qingyu',  name:'大青鱼',   rarity:'rare',      base:78,  minCm:70, maxCm:150, fight:41, chance:4,  body:'#7d9db6', accent:'#3c5a72' },
+    { id:'jinqiang',name:'金枪鱼',   rarity:'epic',      base:130, minCm:90, maxCm:220, fight:47, chance:2,  body:'#4c7fb5', accent:'#274e80' },
+    { id:'jinlong', name:'金龙鱼',   rarity:'legendary', base:280, minCm:45, maxCm:110, fight:54, chance:1,  body:'#ffcf4d', accent:'#d98f1a' },
+    { id:'boot',    name:'破靴子',   rarity:'junk',      base:0,   minCm:18, maxCm:32,  fight:12, chance:5,  body:'#6b5b4b', accent:'#3e332a' }
+  ];
+
+  var KEY_BEST = 'fishing_best_v1';
+  var KEY_BOOK = 'fishing_book_v1';
+  var KEY_SOUND = 'fishing_sound_v1';
+
+  /* SECTION: dom */
+  var canvas = $('scene');
+  var ctx = canvas.getContext('2d');
+  var stage = $('stage');
+  var actionBtn = $('actionBtn');
+  var hintEl = $('hintText');
+  var scoreEl = $('scoreVal');
+  var timeEl = $('timeVal');
+  var comboEl = $('comboVal');
+  var powerFill = $('powerFill');
+  var powerVal = $('powerVal');
+  var tensionBox = $('tensionBox');
+  var tensionFill = $('tensionFill');
+  var toastEl = $('toast');
+  var soundBtn = $('soundBtn');
+  var bookBtn = $('bookBtn');
+  var startOverlay = $('startOverlay');
+  var startBest = $('startBest');
+  var startBtn = $('startBtn');
+  var startBookBtn = $('startBookBtn');
+  var resultOverlay = $('resultOverlay');
+  var resultScore = $('resultScore');
+  var resultNew = $('resultNew');
+  var resultStats = $('resultStats');
+  var resultList = $('resultList');
+  var againBtn = $('againBtn');
+  var resultBookBtn = $('resultBookBtn');
+  var bookOverlay = $('bookOverlay');
+  var bookGrid = $('bookGrid');
+  var bookSummary = $('bookSummary');
+  var bookClose = $('bookClose');
+
+  /* SECTION: state */
+  var S = {
+    phase: 'idle',
+    started: false,
+    paused: false,
+    pauseAt: 0,
+    W: 0, H: 0, dpr: 1,
+    timeLeft: 60,
+    score: 0, chain: 0, maxChain: 0, best: 0,
+    power: 0, castPower: 0, chargeStart: 0,
+    castStart: 0, castDur: 420, bobberX: 0, bobberTargetX: 0,
+    waitUntil: 0, waitFx: 0, biteDeadline: 0,
+    fish: null, fishCm: 0, progress: 0, tension: 0,
+    holding: false, burstUntil: 0, nextBurst: 0, fxTimer: 0,
+    caughtUntil: 0, escapedUntil: 0, pendingOver: false,
+    roundCatch: {},
+    book: {},
+    soundOn: true,
+    soundCtx: null,
+    bubbles: [], bgFish: [], particles: [], ripples: []
+  };
+
+  var pressing = false;
+  var toastTimer = 0;
+
+  function SYf(){ return S.H * 0.22; }
+
+  /* SECTION: storage */
+  function loadData(){
+    try{ S.best = parseInt(localStorage.getItem(KEY_BEST) || '0', 10) || 0; }catch(e){ S.best = 0; }
+    try{
+      var raw = localStorage.getItem(KEY_BOOK);
+      var obj = raw ? JSON.parse(raw) : {};
+      S.book = (obj && typeof obj === 'object') ? obj : {};
+    }catch(e){ S.book = {}; }
+    try{ if(localStorage.getItem(KEY_SOUND) === '0') S.soundOn = false; }catch(e){}
+  }
+  function saveBest(){
+    try{ localStorage.setItem(KEY_BEST, String(S.best)); }catch(e){}
+  }
+  function saveBook(){
+    try{ localStorage.setItem(KEY_BOOK, JSON.stringify(S.book)); }catch(e){}
+  }
+  function saveSound(){
+    try{ localStorage.setItem(KEY_SOUND, S.soundOn ? '1' : '0'); }catch(e){}
+  }
+
+  /* SECTION: sound */
+  function ensureAudio(){
+    if(!S.soundOn) return;
+    if(!S.soundCtx){
+      try{
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if(AC) S.soundCtx = new AC();
+      }catch(e){ S.soundCtx = null; }
+    }
+    if(S.soundCtx && S.soundCtx.state === 'suspended'){
+      try{ S.soundCtx.resume(); }catch(e){}
+    }
+  }
+  function playTone(freq, dur, type, vol, delay){
+    if(!S.soundOn || !S.soundCtx) return;
+    try{
+      var t0 = S.soundCtx.currentTime + (delay || 0);
+      var o = S.soundCtx.createOscillator();
+      var g = S.soundCtx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol || 0.1, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(S.soundCtx.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.03);
+    }catch(e){}
+  }
+  function vibrate(p){
+    try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){}
+  }
+  function syncSoundBtn(){
+    soundBtn.textContent = S.soundOn ? '音效 开' : '音效 关';
+    soundBtn.setAttribute('aria-pressed', S.soundOn ? 'true' : 'false');
+  }
+
+  /* SECTION: hud */
+  function syncHud(){
+    var sc = String(S.score);
+    if(scoreEl.textContent !== sc) scoreEl.textContent = sc;
+    var mult = 1 + Math.min(S.chain, 5) * 0.2;
+    var mt = '×' + mult.toFixed(1);
+    if(comboEl.textContent !== mt) comboEl.textContent = mt;
+  }
+  function syncTimeHud(){
+    var t = Math.ceil(S.timeLeft);
+    var ts = String(t);
+    if(timeEl.textContent !== ts) timeEl.textContent = ts;
+    var low = (S.started && S.timeLeft <= 10) ? '1' : '0';
+    if(timeEl.dataset.low !== low) timeEl.dataset.low = low;
+  }
+
+  /* SECTION: phases */
+  function setPhase(p){
+    S.phase = p;
+    actionBtn.classList.remove('is-bite', 'is-dim');
+    var label = '';
+    var hint = '';
+    var dim = false;
+    var bite = false;
+    if(p === 'ready'){ label = '按住蓄力抛竿'; hint = '按住按钮（或空格键）蓄力，松开即可抛竿'; }
+    else if(p === 'charging'){ label = '松开抛竿！'; hint = '力度条越靠右，抛得越远，越容易遇到稀有鱼'; }
+    else if(p === 'casting'){ label = '抛竿中…'; hint = '浮漂正飞向水面'; dim = true; }
+    else if(p === 'waiting'){ label = '等待咬钩…'; hint = '盯紧浮漂，下沉时马上提竿（点按或空格）'; dim = true; }
+    else if(p === 'bite'){ label = '提竿！'; hint = '就是现在，快点！'; bite = true; }
+    else if(p === 'reeling'){ label = '按住收线'; hint = '按住收线，张力快满时松手，别让鱼线崩断'; }
+    else if(p === 'caught'){ label = '上鱼啦！'; hint = '漂亮，继续下一竿'; dim = true; }
+    else if(p === 'escaped'){ label = '跑掉了…'; hint = '别灰心，再来一竿'; dim = true; }
+    else if(p === 'over'){ label = '时间到'; hint = '点击「再来一局」重新挑战'; dim = true; }
+    actionBtn.textContent = label;
+    hintEl.textContent = hint;
+    if(dim) actionBtn.classList.add('is-dim');
+    if(bite) actionBtn.classList.add('is-bite');
+    if(p === 'reeling'){
+      tensionBox.hidden = false;
+    } else {
+      tensionBox.hidden = true;
+      tensionFill.style.width = '0%';
+      tensionFill.dataset.level = 'low';
+    }
+  }
+
+  /* SECTION: toast */
+  function toast(msg, kind){
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show ' + (kind || 'good');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      toastEl.className = 'toast ' + (kind || 'good');
+    }, 1500);
+  }
+
+  /* SECTION: effects */
+  function spawnSplash(x, y, n){
+    for(var i = 0; i < n; i++){
+      S.particles.push({
+        x: x + (Math.random() - 0.5) * 20,
+        y: y,
+        vx: (Math.random() - 0.5) * 170,
+        vy: -(60 + Math.random() * 160),
+        r: 1.4 + Math.random() * 2.6,
+        life: 0.4 + Math.random() * 0.35
+      });
+    }
+  }
+  function addRipple(x, y, r, speed, alpha){
+    S.ripples.push({ x: x, y: y, r: r, speed: speed, alpha: alpha });
+  }
+
+  /* SECTION: flow */
+  function startGame(){
+    S.timeLeft = 60; S.score = 0; S.chain = 0; S.maxChain = 0;
+    S.started = false; S.paused = false; S.pendingOver = false;
+    S.roundCatch = {};
+    S.power = 0; S.castPower = 0; S.progress = 0; S.tension = 0;
+    S.fish = null; S.fishCm = 0; S.holding = false;
+    S.particles.length = 0; S.ripples.length = 0;
+    powerFill.style.width = '0%';
+    powerVal.textContent = '0%';
+    startOverlay.hidden = true;
+    resultOverlay.hidden = true;
+    bookOverlay.hidden = true;
+    setPhase('ready');
+    syncHud();
+    syncTimeHud();
+  }
+
+  function pickFish(power){
+    var total = 0;
+    var boosted = power >= 70;
+    var low = power < 35;
+    var list = [];
+    for(var i = 0; i < FISH.length; i++){
+      var f = FISH[i];
+      var w = f.chance;
+      if(boosted && (f.rarity === 'rare' || f.rarity === 'epic' || f.rarity === 'legendary')) w *= 1.9;
+      if(low && (f.rarity === 'common' || f.rarity === 'junk')) w *= 1.25;
+      total += w;
+      list.push({ f: f, w: w });
+    }
+    var r = Math.random() * total;
+    for(var k = 0; k < list.length; k++){
+      r -= list[k].w;
+      if(r <= 0) return list[k].f;
+    }
+    return list[0].f;
+  }
+
+  function doCast(){
+    S.castPower = Math.max(12, S.power);
+    S.castStart = performance.now();
+    S.started = true; // 首次抛竿后才开始计时
+    S.bobberTargetX = S.W * (0.32 + 0.60 * (S.castPower / 100));
+    setPhase('casting');
+    playTone(250, 0.12, 'sine', 0.12);
+  }
+
+  function hook(){
+    var now = performance.now();
+    S.progress = 0; S.tension = 0;
+    S.holding = true;
+    S.nextBurst = now + 550 + Math.random() * 600;
+    S.burstUntil = 0;
+    S.fxTimer = 0;
+    spawnSplash(S.bobberX, SYf(), 8);
+    addRipple(S.bobberX, SYf(), 10, 60, 0.7);
+    setPhase('reeling');
+    playTone(680, 0.07, 'triangle', 0.15);
+    playTone(1000, 0.09, 'triangle', 0.12, 0.07);
+    vibrate(25);
+  }
+
+  function failFish(msg){
+    S.chain = 0;
+    S.holding = false;
+    S.fish = null;
+    S.progress = 0; S.tension = 0;
+    S.escapedUntil = performance.now() + 1000;
+    toast(msg, 'bad');
+    playTone(340, 0.22, 'sawtooth', 0.09);
+    playTone(180, 0.34, 'sawtooth', 0.09, 0.16);
+    setPhase('escaped');
+    hintEl.textContent = msg;
+    syncHud();
+  }
+
+  function catchFish(){
+    var f = S.fish;
+    var now = performance.now();
+    var span = Math.max(1, f.maxCm - f.minCm);
+    var ratio = (S.fishCm - f.minCm) / span;
+    ratio = Math.max(0, Math.min(1, ratio));
+    var mult = 1 + Math.min(S.chain, 5) * 0.2;
+    var pts = 0;
+    if(f.rarity !== 'junk'){
+      pts = Math.max(1, Math.round(f.base * (0.7 + 0.6 * ratio) * mult));
+    }
+    S.score += pts;
+    if(f.rarity === 'junk'){
+      S.chain = 0;
+    } else {
+      S.chain += 1;
+      if(S.chain > S.maxChain) S.maxChain = S.chain;
+    }
+    S.roundCatch[f.id] = (S.roundCatch[f.id] || 0) + 1;
+
+    var rec = S.book[f.id] || { count: 0, bestCm: 0 };
+    rec.count += 1;
+    if(S.fishCm > rec.bestCm) rec.bestCm = S.fishCm;
+    S.book[f.id] = rec;
+    saveBook();
+
+    spawnSplash(S.bobberX, SYf(), 16);
+    addRipple(S.bobberX, SYf(), 26, 90, 0.8);
+
+    var r = RARITY[f.rarity];
+    var msg;
+    if(f.rarity === 'junk'){
+      msg = '哎呀，捞上来一只' + f.name + '，白忙一场';
+    } else {
+      var prefix = (f.rarity !== 'common') ? '【' + r.label + '】' : '';
+      msg = prefix + f.name + ' ' + S.fishCm + ' 厘米  +' + pts + ' 分';
+    }
+    toast(msg, f.rarity === 'junk' ? 'warn' : 'good');
+    hintEl.textContent = msg;
+    playTone(523, 0.12, 'triangle', 0.14);
+    playTone(659, 0.12, 'triangle', 0.14, 0.09);
+    playTone(784, 0.2, 'triangle', 0.14, 0.18);
+    if(f.rarity === 'epic' || f.rarity === 'legendary'){
+      playTone(1047, 0.3, 'triangle', 0.1, 0.28);
+    }
+    vibrate(70);
+
+    S.holding = false;
+    S.fish = null;
+    S.progress = 0; S.tension = 0;
+    S.caughtUntil = now + 1400;
+    setPhase('caught');
+    hintEl.textContent = msg;
+    syncHud();
+  }
+
+  function afterResult(){
+    S.fish = null; S.progress = 0; S.tension = 0; S.holding = false;
+    powerFill.style.width = '0%';
+    powerVal.textContent = '0%';
+    if(S.pendingOver || S.timeLeft <= 0){
+      endGame();
+      return;
+    }
+    setPhase('ready');
+  }
+
+  function endGame(){
+    if(S.phase === 'over') return;
+    S.holding = false;
+    S.pendingOver = false;
+    S.timeLeft = 0;
+    S.started = false;
+
+    var isNew = S.score > S.best;
+    if(isNew){ S.best = S.score; saveBest(); }
+
+    setPhase('over');
+    syncHud();
+    syncTimeHud();
+    tensionBox.hidden = true;
+
+    resultScore.textContent = String(S.score);
+    resultNew.hidden = !(isNew && S.score > 0);
+
+    var total = 0;
+    for(var k in S.roundCatch){
+      if(Object.prototype.hasOwnProperty.call(S.roundCatch, k)) total += S.roundCatch[k];
+    }
+    resultStats.textContent = '钓到 ' + total + ' 条鱼 · 最高 ' + S.maxChain + ' 连击 · 历史最佳 ' + S.best + ' 分';
+
+    resultList.textContent = '';
+    var any = false;
+    for(var i = 0; i < FISH.length; i++){
+      var f = FISH[i];
+      var c = S.roundCatch[f.id];
+      if(!c) continue;
+      any = true;
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      var dot = document.createElement('i');
+      dot.className = 'dot';
+      dot.style.background = RARITY[f.rarity].color;
+      chip.appendChild(dot);
+      chip.appendChild(document.createTextNode(f.name + ' ×' + c));
+      resultList.appendChild(chip);
+    }
+    if(!any){
+      var note = document.createElement('span');
+      note.className = 'empty-note';
+      note.textContent = '这一轮一条也没钓到，再试一次吧';
+      resultList.appendChild(note);
+    }
+
+    resultOverlay.hidden = false;
+    playTone(392, 0.2, 'triangle', 0.12);
+    playTone(523, 0.3, 'triangle', 0.12, 0.18);
+  }
+
+  /* SECTION: book */
+  function renderBook(){
+    var got = 0;
+    var total = 0;
+    bookGrid.textContent = '';
+    for(var i = 0; i < FISH.length; i++){
+      var f = FISH[i];
+      var r = RARITY[f.rarity];
+      var rec = S.book[f.id];
+      var has = !!(rec && rec.count);
+      total++;
+      if(has) got++;
+
+      var card = document.createElement('div');
+      card.className = 'fish-card' + (has ? '' : ' locked');
+
+      var head = document.createElement('div');
+      head.className = 'fish-card-head';
+
+      var dot = document.createElement('i');
+      dot.className = 'dot';
+      dot.style.background = r.color;
+      head.appendChild(dot);
+
+      var nm = document.createElement('strong');
+      nm.textContent = f.name;
+      head.appendChild(nm);
+
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = r.label;
+      tag.style.color = r.color;
+      tag.style.borderColor = r.color;
+      head.appendChild(tag);
+
+      card.appendChild(head);
+
+      var info = document.createElement('p');
+      info.className = 'fish-card-info';
+      if(has){
+        info.textContent = '已钓 ' + rec.count + ' 条 · 最大 ' + rec.bestCm + ' 厘米';
+      } else {
+        info.textContent = '尚未钓到';
+      }
+      card.appendChild(info);
+      bookGrid.appendChild(card);
+    }
+    bookSummary.textContent = '已收集 ' + got + ' / ' + total + ' 种';
+  }
+  function openBook(){
+    if(!S.paused){
+      S.paused = true;
+      S.pauseAt = performance.now();
+      S.holding = false;
+    }
+    renderBook();
+    bookOverlay.hidden = false;
+  }
+  function closeBook(){
+    bookOverlay.hidden = true;
+    if(S.paused){
+      var d = performance.now() - S.pauseAt;
+      S.paused = false;
+      S.waitUntil += d;
+      S.biteDeadline += d;
+      S.caughtUntil += d;
+      S.escapedUntil += d;
+      S.nextBurst += d;
+      S.burstUntil += d;
+      if(S.phase === 'charging') S.chargeStart += d;
+      if(S.phase === 'casting') S.castStart += d;
+    }
+  }
+
+  /* SECTION: input */
+  function pressStart(){
+    if(S.paused || pressing) return;
+    var now = performance.now();
+    if(S.phase === 'ready'){
+      pressing = true;
+      ensureAudio();
+      S.power = 0;
+      S.chargeStart = now;
+      setPhase('charging');
+      playTone(300, 0.05, 'sine', 0.08);
+    } else if(S.phase === 'bite'){
+      pressing = true;
+      ensureAudio();
+      hook();
+    } else if(S.phase === 'reeling'){
+      pressing = true;
+      S.holding = true;
+    } else {
+      pressing = true;
+    }
+  }
+  function pressEnd(){
+    if(!pressing) return;
+    pressing = false;
+    if(S.phase === 'charging'){
+      doCast();
+    } else if(S.phase === 'reeling'){
+      S.holding = false;
+    }
+  }
+  function toggleSound(){
+    S.soundOn = !S.soundOn;
+    saveSound();
+    syncSoundBtn();
+    if(S.soundOn){
+      ensureAudio();
+      playTone(660, 0.1, 'sine', 0.12);
+    }
+  }
+
+  /* SECTION: update */
+  function update(dt, now){
+    if(S.paused) return;
+
+    // 倒计时
+    if(S.started && S.phase !== 'over'){
+      S.timeLeft -= dt;
+      if(S.timeLeft <= 0){
+        S.timeLeft = 0;
+        if(S.phase === 'reeling' || S.phase === 'caught' || S.phase === 'escaped'){
+          S.pendingOver = true;
+        } else {
+          endGame();
+          return;
+        }
+      }
+    }
+
+    var W = S.W, H = S.H;
+    var SY = SYf();
+    var below = Math.max(1, H - SY);
+
+    // 环境动画
+    if(W > 2 && H > 2){
+      for(var i = 0; i < S.bgFish.length; i++){
+        var bf = S.bgFish[i];
+        bf.xf += bf.dir * bf.speed * dt / W;
+        if(bf.dir > 0 && bf.xf > 1.12){ bf.xf = -0.12; bf.yf = 0.38 + Math.random() * 0.46; }
+        if(bf.dir < 0 && bf.xf < -0.12){ bf.xf = 1.12; bf.yf = 0.38 + Math.random() * 0.46; }
+      }
+      for(var j = 0; j < S.bubbles.length; j++){
+        var bb = S.bubbles[j];
+        bb.yf -= bb.sp * dt / below;
+        if(bb.yf < 0.015){
+          bb.yf = 0.96 + Math.random() * 0.04;
+          bb.xf = Math.random();
+          bb.r = 1.5 + Math.random() * 3.5;
+        }
+      }
+    }
+    for(var p = S.particles.length - 1; p >= 0; p--){
+      var pt = S.particles[p];
+      pt.vy += 900 * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if(pt.life <= 0) S.particles.splice(p, 1);
+    }
+    for(var r = S.ripples.length - 1; r >= 0; r--){
+      var rp = S.ripples[r];
+      rp.r += rp.speed * dt;
+      rp.alpha -= dt * 1.7;
+      if(rp.alpha <= 0) S.ripples.splice(r, 1);
+    }
+
+    // 蓄力
+    if(S.phase === 'charging'){
+      S.power = (Math.sin((now - S.chargeStart) / 1000 * 4.6 - Math.PI / 2) + 1) / 2 * 100;
+      powerFill.style.width = S.power.toFixed(1) + '%';
+      var pv = Math.round(S.power) + '%';
+      if(powerVal.textContent !== pv) powerVal.textContent = pv;
+    }
+
+    // 抛竿落地
+    if(S.phase === 'casting' && (now - S.castStart) >= S.castDur){
+      S.bobberX = S.bobberTargetX;
+      spawnSplash(S.bobberX, SY, 9);
+      addRipple(S.bobberX, SY, 12, 70, 0.75);
+      S.waitUntil = now + 1000 + Math.random() * 2000 + (1 - S.castPower / 100) * 500;
+      S.waitFx = 0;
+      setPhase('waiting');
+      playTone(520, 0.08, 'sine', 0.08);
+    }
+
+    // 等待咬钩
+    if(S.phase === 'waiting'){
+      S.waitFx -= dt;
+      if(S.waitFx <= 0){
+        addRipple(S.bobberX, SY, 8, 26, 0.45);
+        S.waitFx = 0.85 + Math.random() * 0.5;
+      }
+      if(now >= S.waitUntil){
+        var f = pickFish(S.castPower);
+        S.fish = f;
+        var cm = Math.round(f.minCm + (f.maxCm - f.minCm) * Math.pow(Math.random(), 1.9));
+        S.fishCm = cm;
+        S.biteDeadline = now + Math.max(780, 1320 - f.fight * 8);
+        setPhase('bite');
+        playTone(880, 0.08, 'square', 0.1);
+        playTone(880, 0.08, 'square', 0.1, 0.13);
+        vibrate([40, 60, 40]);
+      }
+    }
+
+    // 错过提竿时机
+    if(S.phase === 'bite' && now >= S.biteDeadline){
+      failFish('慢了一步，鱼儿溜走了');
+    }
+
+    // 收线博弈
+    if(S.phase === 'reeling' && S.fish){
+      var fish = S.fish;
+      if(now >= S.nextBurst){
+        S.burstUntil = now + 420;
+        S.nextBurst = now + 800 + Math.random() * 900;
+      }
+      var bursting = now < S.burstUntil;
+      if(S.holding){
+        S.progress += dt * (30 - fish.fight * 0.25);
+        S.tension += dt * fish.fight * 0.55 * (bursting ? 2.1 : 1);
+      } else {
+        S.progress -= dt * 6;
+        S.tension -= dt * 42;
+      }
+      S.progress = Math.max(0, Math.min(100, S.progress));
+      S.tension = Math.max(0, Math.min(100, S.tension));
+
+      S.fxTimer -= dt;
+      if(S.fxTimer <= 0){
+        addRipple(S.bobberX + (Math.random() - 0.5) * 24, SY, 5, 34, 0.4);
+        S.fxTimer = 0.32;
+      }
+
+      tensionFill.style.width = S.tension.toFixed(1) + '%';
+      var lvl = S.tension > 78 ? 'high' : (S.tension > 50 ? 'mid' : 'low');
+      if(tensionFill.dataset.level !== lvl) tensionFill.dataset.level = lvl;
+
+      if(S.tension >= 100){
+        failFish('鱼线绷断了！鱼儿跑了');
+      } else if(S.progress >= 100){
+        catchFish();
+      }
+    }
+
+    // 结果展示结束
+    if(S.phase === 'caught' && now >= S.caughtUntil){
+      afterResult();
+    } else if(S.phase === 'escaped' && now >= S.escapedUntil){
+      afterResult();
+    }
+
+    syncTimeHud();
+  }
+
+  /* SECTION: drawing helpers */
+  function drawLine(x1, y1, x2, y2, sag, color, width){
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + sag * 2, x2, y2);
+    ctx.stroke();
+  }
+
+  function drawBobber(x, y){
+    var r = 7;
+    ctx.fillStyle = '#ff5d5d';
+    ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,50,70,.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#22313c';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x, y - r - 9); ctx.stroke();
+  }
+
+  function drawCloud(x, y, w, a){
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(x, y, w * 0.5, w * 0.16, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - w * 0.22, y - w * 0.08, w * 0.26, w * 0.15, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + w * 0.18, y - w * 0.1, w * 0.3, w * 0.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWeed(x, baseY, height, ph, now){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(40,132,112,.75)';
+    ctx.lineCap = 'round';
+    for(var k = 0; k < 3; k++){
+      var sway = Math.sin(now * 0.0012 + ph + k * 1.1) * height * 0.12;
+      ctx.lineWidth = Math.max(3, height * 0.045);
+      ctx.beginPath();
+      ctx.moveTo(x + k * 9 - 8, baseY);
+      ctx.quadraticCurveTo(x + k * 9 - 8 + sway * 0.4, baseY - height * 0.55, x + k * 9 - 8 + sway, baseY - height * (0.82 + k * 0.08));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFishShape(cx, cy, len, dir, body, accent, wag){
+    var h = len * 0.40;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(dir, 1);
+    // 尾巴
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.40, 0);
+    ctx.lineTo(-len * 0.74, -h * 0.62 + wag * h * 0.35);
+    ctx.lineTo(-len * 0.64, 0);
+    ctx.lineTo(-len * 0.74, h * 0.62 + wag * h * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    // 背鳍
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.14, -h * 0.5);
+    ctx.quadraticCurveTo(0, -h * 1.0, len * 0.18, -h * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    // 身体
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, len * 0.5, h * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 肚皮高光
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.beginPath();
+    ctx.ellipse(len * 0.02, h * 0.2, len * 0.32, h * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 眼睛
+    ctx.fillStyle = '#082436';
+    ctx.beginPath();
+    ctx.arc(len * 0.3, -h * 0.14, Math.max(1.6, len * 0.045), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* SECTION: render */
+  function render(now){
+    var W = S.W, H = S.H;
+    if(W < 2 || H < 2) return;
+    var SY = SYf();
+    var TX = W * 0.13, TY = H * 0.68;
+    var i;
+
+    // 天空
+    var g = ctx.createLinearGradient(0, 0, 0, SY);
+    g.addColorStop(0, '#79c9f5');
+    g.addColorStop(1, '#e8f9ff');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, SY);
+
+    // 太阳与云
+    ctx.fillStyle = 'rgba(255,236,170,.28)';
+    ctx.beginPath(); ctx.arc(W * 0.84, SY * 0.34, SY * 0.26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,238,175,.95)';
+    ctx.beginPath(); ctx.arc(W * 0.84, SY * 0.34, SY * 0.16, 0, Math.PI * 2); ctx.fill();
+    drawCloud(W * 0.2 + Math.sin(now * 0.00007) * 10, SY * 0.36, SY * 1.5, 0.6);
+    drawCloud(W * 0.56 + Math.sin(now * 0.00005 + 1) * 14, SY * 0.2, SY * 1.05, 0.42);
+
+    // 水体
+    g = ctx.createLinearGradient(0, SY, 0, H);
+    g.addColorStop(0, '#4fc3e8');
+    g.addColorStop(0.4, '#0f7ba8');
+    g.addColorStop(1, '#062f48');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, SY, W, H - SY);
+
+    // 水下光束
+    ctx.save();
+    ctx.globalAlpha = 0.07;
+    ctx.fillStyle = '#ffffff';
+    for(i = 0; i < 4; i++){
+      var rx = W * (0.1 + i * 0.25) + Math.sin(now * 0.0004 + i) * 12;
+      ctx.beginPath();
+      ctx.moveTo(rx, SY);
+      ctx.lineTo(rx + W * 0.1, SY);
+      ctx.lineTo(rx - W * 0.07, H);
+      ctx.lineTo(rx - W * 0.24, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 水底
+    ctx.fillStyle = '#052b40';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H - H * 0.07);
+    ctx.quadraticCurveTo(W * 0.3, H - H * 0.12, W * 0.55, H - H * 0.06);
+    ctx.quadraticCurveTo(W * 0.8, H - H * 0.02, W, H - H * 0.08);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 水草
+    drawWeed(W * 0.08, H, H * 0.28, 0, now);
+    drawWeed(W * 0.2, H, H * 0.2, 1.7, now);
+    drawWeed(W * 0.9, H, H * 0.3, 0.8, now);
+    drawWeed(W * 0.79, H, H * 0.18, 2.6, now);
+
+    // 背景鱼群
+    ctx.save();
+    ctx.globalAlpha = 0.26;
+    for(i = 0; i < S.bgFish.length; i++){
+      var bf = S.bgFish[i];
+      var bx = bf.xf * W;
+      var by = SY + (H - SY) * bf.yf;
+      var bw = Math.sin(now * 0.002 + bf.phase) * 0.9;
+      drawFishShape(bx, by, bf.len * W, bf.dir, bf.color, bf.accent, bw);
+    }
+    ctx.restore();
+
+    // 气泡
+    for(i = 0; i < S.bubbles.length; i++){
+      var b = S.bubbles[i];
+      var bbx = b.xf * W + Math.sin(now * 0.0015 + b.ph) * 6;
+      var bby = SY + b.yf * (H - SY);
+      var al = 0.32 * Math.min(1, b.yf * 8);
+      if(al <= 0.01) continue;
+      ctx.strokeStyle = 'rgba(220,245,255,' + al.toFixed(3) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(bbx, bby, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 水面波纹线
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,.38)';
+    ctx.beginPath();
+    for(var x = 0; x <= W; x += 8){
+      var wy = SY + Math.sin(x * 0.045 + now * 0.0016) * 2.2;
+      if(x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.16)';
+    ctx.beginPath();
+    for(x = 0; x <= W; x += 8){
+      wy = SY + 7 + Math.sin(x * 0.04 - now * 0.0013) * 2;
+      if(x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 涟漪
+    for(i = 0; i < S.ripples.length; i++){
+      var rp = S.ripples[i];
+      ctx.strokeStyle = 'rgba(255,255,255,' + Math.max(0, rp.alpha).toFixed(3) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 小码头与鱼竿
+    ctx.fillStyle = '#5a3a22';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H - 14);
+    ctx.quadraticCurveTo(W * 0.12, H - 20, W * 0.24, H - 10);
+    ctx.lineTo(W * 0.24, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8a5a2e';
+    ctx.lineWidth = Math.max(4, W * 0.012);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.07, H - 8);
+    ctx.quadraticCurveTo(W * 0.11, H * 0.85, TX, TY);
+    ctx.stroke();
+
+    // 鱼线、浮漂与鱼
+    if(S.phase === 'ready' || S.phase === 'charging'){
+      var hbx = TX + 10;
+      var hby = TY + 22 + Math.sin(now * 0.004) * 3;
+      drawLine(TX, TY, hbx, hby, 4, 'rgba(255,255,255,.85)', 1.6);
+      drawBobber(hbx, hby);
+    }
+    else if(S.phase === 'casting'){
+      var ct = Math.min(1, (now - S.castStart) / S.castDur);
+      var cbx = TX + (S.bobberTargetX - TX) * ct;
+      var cby = TY + (SY - TY) * ct - Math.sin(Math.PI * ct) * H * 0.2;
+      drawLine(TX, TY, cbx, cby, 8, 'rgba(255,255,255,.75)', 1.5);
+      drawBobber(cbx, cby);
+    }
+    else if(S.phase === 'waiting' || S.phase === 'bite'){
+      var off = (S.phase === 'bite') ? (5 + Math.sin(now * 0.035) * 5) : (Math.sin(now * 0.005) * 2);
+      var wbx = S.bobberX, wby = SY + off;
+      drawLine(TX, TY, wbx, wby - 6, H * 0.012, 'rgba(255,255,255,.85)', 1.6);
+      drawBobber(wbx, wby);
+      if(S.phase === 'bite'){
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.45 + Math.sin(now * 0.03) * 0.3).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(wbx, wby, 14 + Math.sin(now * 0.03) * 4, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        var pulse = 1 + Math.sin(now * 0.02) * 0.08;
+        ctx.save();
+        ctx.translate(wbx, wby - 40);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e5484d';
+        ctx.font = 'bold 20px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', 0, 1);
+        ctx.restore();
+      }
+    }
+    else if(S.phase === 'reeling' && S.fish){
+      var f = S.fish;
+      var pr = S.progress / 100;
+      var len = Math.max(W * 0.13, Math.min(W * 0.62, W * 0.1 + S.fishCm * W * 0.0022));
+      var fx = S.bobberX + ((TX + W * 0.3) - S.bobberX) * pr;
+      var fy = SY + H * 0.26 * (1 - pr) + Math.sin(now * 0.018) * (3 + pr * 3);
+      var burstOn = now < S.burstUntil;
+      var wag = Math.sin(now * (burstOn ? 0.03 : 0.016)) * 0.9;
+      var mouthX = fx - len * 0.42;
+      var mouthY = fy - len * 0.03;
+      var sag = 14 * (1 - S.tension / 100) + 2;
+      var tr = S.tension / 100;
+      var lcol = 'rgba(255,' + Math.round(255 - tr * 140) + ',' + Math.round(255 - tr * 140) + ',0.92)';
+      drawLine(TX, TY, mouthX, mouthY, sag, lcol, 2 + tr * 1.6);
+      drawFishShape(fx, fy, len, -1, f.body, f.accent, wag);
+      // 鱼嘴小气泡
+      ctx.fillStyle = 'rgba(230,248,255,.55)';
+      ctx.beginPath(); ctx.arc(mouthX - 4, mouthY - 8, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mouthX + 4, mouthY - 16, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 水花粒子
+    for(i = 0; i < S.particles.length; i++){
+      var pt = S.particles[i];
+      ctx.fillStyle = 'rgba(210,245,255,' + Math.min(1, pt.life * 2).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 高张力红色警示
+    if(S.phase === 'reeling' && S.tension > 55){
+      var va = Math.min(0.55, (S.tension - 55) / 45 * 0.55);
+      ctx.strokeStyle = 'rgba(255,70,70,' + va.toFixed(3) + ')';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, W - 14, H - 14);
+    }
+  }
+
+  /* SECTION: resize */
+  function resize(){
+    var rect = stage.getBoundingClientRect();
+    if(rect.width < 10 || rect.height < 10) return;
+    var W = Math.round(rect.width);
+    var H = Math.round(rect.height);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    S.W = W; S.H = H; S.dpr = dpr;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /* SECTION: init decorations */
+  function initBg(){
+    var cols = [
+      ['#7fd3ff', '#4b9fd6'],
+      ['#ffd08a', '#e09a4a'],
+      ['#b7e08a', '#7fb056'],
+      ['#ffb3c7', '#e07a97'],
+      ['#c9b6ff', '#8f7ae0'],
+      ['#9fe8e0', '#4fa8a0']
+    ];
+    S.bgFish = [];
+    for(var i = 0; i < 6; i++){
+      S.bgFish.push({
+        xf: Math.random(),
+        yf: 0.38 + Math.random() * 0.46,
+        len: 0.16 + Math.random() * 0.16,
+        dir: Math.random() < 0.5 ? 1 : -1,
+        speed: 14 + Math.random() * 20,
+        color: cols[i % cols.length][0],
+        accent: cols[i % cols.length][1],
+        phase: Math.random() * 6.28
+      });
+    }
+  }
+  function initBubbles(){
+    S.bubbles = [];
+    for(var i = 0; i < 14; i++){
+      S.bubbles.push({
+        xf: Math.random(),
+        yf: Math.random(),
+        r: 1.5 + Math.random() * 3.5,
+        sp: 10 + Math.random() * 22,
+        ph: Math.random() * 6.28
+      });
+    }
+  }
+
+  /* SECTION: main loop */
+  var last = performance.now();
+  function frame(){
+    var now = performance.now();
+    var dt = (now - last) / 1000;
+    last = now;
+    if(dt > 0.05) dt = 0.05;
+    if(dt < 0) dt = 0;
+    update(dt, now);
+    render(now);
+    requestAnimationFrame(frame);
+  }
+
+  /* SECTION: bind events */
+  actionBtn.addEventListener('pointerdown', function(e){
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    pressStart();
+  });
+  stage.addEventListener('pointerdown', function(e){
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    pressStart();
+  });
+  window.addEventListener('pointerup', function(){ pressEnd(); });
+  window.addEventListener('pointercancel', function(){ pressEnd(); });
+  window.addEventListener('blur', function(){ pressEnd(); });
+
+  window.addEventListener('keydown', function(e){
+    if(e.code === 'Space' || e.key === ' '){
+      e.preventDefault();
+      if(!e.repeat) pressStart();
+    }
+  });
+  window.addEventListener('keyup', function(e){
+    if(e.code === 'Space' || e.key === ' '){
+      e.preventDefault();
+      pressEnd();
+    }
+  });
+
+  $('game').addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+  startBtn.addEventListener('click', function(){ ensureAudio(); startGame(); });
+  againBtn.addEventListener('click', function(){ ensureAudio(); startGame(); });
+  startBookBtn.addEventListener('click', openBook);
+  resultBookBtn.addEventListener('click', openBook);
+  bookBtn.addEventListener('click', openBook);
+  bookClose.addEventListener('click', closeBook);
+  bookOverlay.addEventListener('click', function(e){ if(e.target === bookOverlay) closeBook(); });
+  soundBtn.addEventListener('click', toggleSound);
+
+  /* SECTION: boot */
+  loadData();
+  initBg();
+  initBubbles();
+  startBest.textContent = '最佳纪录：' + S.best + ' 分';
+  syncSoundBtn();
+  syncHud();
+  resize();
+  if(window.ResizeObserver){
+    try{ new ResizeObserver(resize).observe(stage); }catch(e){}
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 200); });
+  setPhase('ready');
+  syncTimeHud();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
